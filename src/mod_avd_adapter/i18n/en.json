@@ -39,5 +39,17 @@
   "plugins.mod_avd_adapter.panel.requiredAutoMas": "Required AUTO-MAS version",
   "plugins.mod_avd_adapter.panel.status": "Status",
   "plugins.mod_avd_adapter.panel.updateAvailable": "Update",
-  "plugins.mod_avd_adapter.panel.version": "Version"
+  "plugins.mod_avd_adapter.panel.version": "Version",
+  "plugins.mod_avd_adapter.panel.updateChecking": "Checking for updates",
+  "plugins.mod_avd_adapter.panel.updateInstalling": "Installing the update",
+  "plugins.mod_avd_adapter.panel.updateInstalled": "Update installed",
+  "plugins.mod_avd_adapter.panel.updateCurrent": "Already up to date",
+  "plugins.mod_avd_adapter.panel.updateCancelled": "Update cancelled",
+  "plugins.mod_avd_adapter.panel.cdkFallback": "The MirrorChyan CDK could not be read. Downloading from GitHub instead.",
+  "plugins.mod_avd_adapter.game.config.info.name.tip": "Game name shown in MAS",
+  "plugins.mod_avd_adapter.game.config.info.concurrent_execution.tip": "Allow tasks for this game to run concurrently",
+  "plugins.mod_avd_adapter.game.config.info.path.tip": "Select the ModAVD installation folder. You can leave this blank until the components are installed.",
+  "plugins.mod_avd_adapter.game.config.info.max_wait_time.tip": "Maximum time in seconds to wait for an emulator operation",
+  "plugins.mod_avd_adapter.game.config.info.max_wait_time.unit": "s",
+  "plugins.mod_avd_adapter.game.config.info.force_kill_on_close.tip": "Stop remaining emulator processes when closing the emulator"
 }

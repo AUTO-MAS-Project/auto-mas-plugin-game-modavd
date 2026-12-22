@@ -25,7 +25,7 @@ from __future__ import annotations
 import asyncio
 import re
 import time
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -44,9 +44,18 @@ _PUBLISH_INTERVAL_SECONDS = 0.5
 #: modavd 的 ``update.Status.phase``：换上做到一半（上次被打断）。
 _PHASE_SWAPPING = "swapping"
 _NUMBERS = re.compile(r"\d+")
+
+
+@dataclass(frozen=True)
+class _PanelLabel:
+    """插件拥有的短文案由当前界面的语言决定，CLI 诊断只按原文展示。"""
+
+    key: str
+
+
 #: 传了 Mirror 酱 CDK 的密文、modavd 却报 ``invalid_argument``（密文在这台机器上解不开）时，用空 CDK 再跑
 #: 一次（更新源照旧，没有 CDK 时 modavd 从 GitHub 下），结果的提示里加上这一句。
-CDK_UNREADABLE_NOTICE = "Mirror 酱 CDK 读不出，这次改从 GitHub 下载"
+CDK_UNREADABLE_NOTICE = _PanelLabel("cdkFallback")
 #: 启动时收拾上次没做完的换上（:func:`startup`）总共最多等这么久。
 STARTUP_TIMEOUT_SECONDS = 30.0
 
@@ -62,6 +71,7 @@ class UpdateProgress:
     downloadedBytes: int | None = None
     totalBytes: int | None = None
     speedBytesPerSec: float | None = None
+    lines: list[dict[str, str]] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -155,7 +165,7 @@ def _caller_options(settings: UpdateSettings) -> dict[str, str]:
     }
 
 
-def _notices(data: Mapping[str, Any]) -> list[str]:
+def _notices(data: Mapping[str, Any]) -> list[str | _PanelLabel]:
     """modavd 结果里的 ``notices``（比如 Mirror 酱出错改走 GitHub 的原因）。"""
     raw = data.get("notices")
     if not isinstance(raw, list):
@@ -171,7 +181,7 @@ async def _caller_update(
     env: Mapping[str, str] | None,
     on_progress: Callable[[UpdateProgressEvent], None] | None = None,
     with_cdk: bool = True,
-) -> tuple[dict[str, Any], list[str]]:
+) -> tuple[dict[str, Any], list[str | _PanelLabel]]:
     """带上 MAS 的更新源和 CDK 跑 ``modavd update <action>``，返回 ``(状态, 提示)``。
 
     提示是 modavd 结果里的 ``notices``；传了 CDK 而 modavd 报 ``invalid_argument``（解不开）时用空 CDK
@@ -201,10 +211,23 @@ async def _caller_update(
     return data, [CDK_UNREADABLE_NOTICE, *_notices(data)]
 
 
-def _with_notice(message: str, notices: list[str]) -> str:
-    """把提示（去重、保持顺序）接在消息后面。"""
-    notice = "；".join(dict.fromkeys(item.strip() for item in notices if item.strip()))
-    return f"{message}；{notice}" if message and notice else (message or notice)
+def _panel_message(
+    message: str | _PanelLabel, notices: Sequence[str | _PanelLabel] = ()
+) -> dict[str, Any]:
+    """保留 CLI 原文及提示顺序；只有插件自己生成的标签才会交给 panel.t。"""
+    items = [message] if message else []
+    items.extend(dict.fromkeys(n.strip() if isinstance(n, str) else n for n in notices))
+    if any(isinstance(item, _PanelLabel) for item in items):
+        return {
+            "lines": [
+                {"key": item.key} if isinstance(item, _PanelLabel) else {"text": item}
+                for item in items
+                if item
+            ]
+        }
+    return {
+        "message": "；".join(item for item in items if isinstance(item, str) and item)
+    }
 
 
 async def _stopped_instances(cli: ModAvdCli) -> list[dict[str, Any]]:
@@ -232,9 +255,9 @@ class _Reporter:
         self._download: tuple[float, int] | None = None
         self._speed: float | None = None
 
-    def set(self, stage: str, message: str, **fields: Any) -> None:
+    def set(self, stage: str, message: str | _PanelLabel, **fields: Any) -> None:
         self.progress = UpdateProgress(
-            stage=stage, status="running", message=message, **fields
+            stage=stage, status="running", **_panel_message(message), **fields
         )
         self._dirty.set()
 
@@ -334,9 +357,7 @@ class Updater:
             "preparedVersion": _text(data.get("prepared_version")) if updatable else "",
         }
         if notices:
-            result["progress"] = asdict(
-                UpdateProgress(message=_with_notice("", notices))
-            )
+            result["progress"] = asdict(UpdateProgress(**_panel_message("", notices)))
         return result
 
     async def update(self, publish: Publish) -> None:
@@ -349,7 +370,9 @@ class Updater:
                 sending.cancel()
                 await reporter.send(
                     UpdateProgress(
-                        stage="cancelled", status="failed", message="更新已取消"
+                        stage="cancelled",
+                        status="failed",
+                        **_panel_message(_PanelLabel("updateCancelled")),
                     )
                 )
                 raise
@@ -371,7 +394,7 @@ class Updater:
         cli = self.cli
         settings = update_settings()
         env = proxy_environment(Config.proxy)
-        reporter.set("checking", "正在查最新版本")
+        reporter.set("checking", _PanelLabel("updateChecking"))
         status = _as_status(await cli.update("status"))
         if status.get("updatable") is not True:
             raise ValueError(status.get("not_updatable_reason") or "这个根目录不能更新")
@@ -398,7 +421,7 @@ class Updater:
             key = root_key(cli.root)
             _instance_snapshots[key] = items
             try:
-                reporter.set("installing", "正在换上新版")
+                reporter.set("installing", _PanelLabel("updateInstalling"))
                 # 已经下载完成，安装时不用 CDK，避免重复计次。
                 data, extra = await _caller_update(
                     cli,
@@ -414,12 +437,12 @@ class Updater:
             self._remember_check(data, settings.source)
         updated = data.get("updated") is True
         message = _text(data.get("message")) or (
-            "已更新" if updated else "已经是最新版本"
+            _PanelLabel("updateInstalled" if updated else "updateCurrent")
         )
         return UpdateProgress(
             stage="installed" if updated else "idle",
             status="success" if updated else "idle",
-            message=_with_notice(message, notices),
+            **_panel_message(message, notices),
         )
 
 

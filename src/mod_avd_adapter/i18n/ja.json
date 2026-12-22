@@ -39,5 +39,17 @@
   "plugins.mod_avd_adapter.panel.requiredAutoMas": "必要な AUTO-MAS バージョン",
   "plugins.mod_avd_adapter.panel.status": "状態",
   "plugins.mod_avd_adapter.panel.updateAvailable": "更新あり",
-  "plugins.mod_avd_adapter.panel.version": "バージョン"
+  "plugins.mod_avd_adapter.panel.version": "バージョン",
+  "plugins.mod_avd_adapter.panel.updateChecking": "更新を確認中",
+  "plugins.mod_avd_adapter.panel.updateInstalling": "更新をインストール中",
+  "plugins.mod_avd_adapter.panel.updateInstalled": "更新をインストールしました",
+  "plugins.mod_avd_adapter.panel.updateCurrent": "すでに最新です",
+  "plugins.mod_avd_adapter.panel.updateCancelled": "更新をキャンセルしました",
+  "plugins.mod_avd_adapter.panel.cdkFallback": "MirrorChyan の CDK を読み取れなかったため、GitHub からダウンロードします。",
+  "plugins.mod_avd_adapter.game.config.info.name.tip": "MAS で表示するゲーム名",
+  "plugins.mod_avd_adapter.game.config.info.concurrent_execution.tip": "このゲームのタスクの同時実行を許可する",
+  "plugins.mod_avd_adapter.game.config.info.path.tip": "ModAVD のインストール先を選択します。コンポーネント未導入の場合は空欄でもかまいません。",
+  "plugins.mod_avd_adapter.game.config.info.max_wait_time.tip": "エミュレーターの操作完了を待つ最大時間（秒）",
+  "plugins.mod_avd_adapter.game.config.info.max_wait_time.unit": "秒",
+  "plugins.mod_avd_adapter.game.config.info.force_kill_on_close.tip": "エミュレーターの終了時に残っているプロセスを停止します"
 }

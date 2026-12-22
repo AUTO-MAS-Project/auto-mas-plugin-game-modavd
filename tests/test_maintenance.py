@@ -122,6 +122,9 @@ async def test_cancelled_install_releases_snapshot_and_control(cli):
     assert task.cancelled()
     assert not control.busy and not updater.update_in_progress(cli.root)
     assert control.maintenance_snapshot["progress"]["stage"] == "cancelled"
+    assert control.maintenance_snapshot["progress"]["lines"] == [
+        {"key": "updateCancelled"}
+    ]
 
 
 @pytest.mark.asyncio
@@ -148,3 +151,19 @@ async def test_recovery_precedes_refresh_and_keeps_backup_retry(cli, monkeypatch
     monkeypatch.setattr(control, "sweep_backups", sweep)
     await control.restore_resources()
     assert events == ["status", "recover", "refresh", "retry"]
+
+
+@pytest.mark.asyncio
+async def test_update_result_is_translated_but_cli_messages_are_not(cli):
+    send = AsyncMock()
+    await updater.Updater(cli).update(send)
+    assert send.await_args.args[0].lines == [{"key": "updateInstalled"}]
+    # External diagnostics must never be treated as plugin translation keys.
+    payload = updater._panel_message(
+        "updateInstalled", [updater.CDK_UNREADABLE_NOTICE, "CLI: détail", "CLI: détail"]
+    )
+    assert payload["lines"] == [
+        {"text": "updateInstalled"},
+        {"key": "cdkFallback"},
+        {"text": "CLI: détail"},
+    ]

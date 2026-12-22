@@ -39,5 +39,17 @@
   "plugins.mod_avd_adapter.panel.requiredAutoMas": "要求的 AUTO-MAS 版本",
   "plugins.mod_avd_adapter.panel.status": "状态",
   "plugins.mod_avd_adapter.panel.updateAvailable": "可更新",
-  "plugins.mod_avd_adapter.panel.version": "版本"
+  "plugins.mod_avd_adapter.panel.version": "版本",
+  "plugins.mod_avd_adapter.panel.updateChecking": "正在检查最新版本",
+  "plugins.mod_avd_adapter.panel.updateInstalling": "正在安装更新",
+  "plugins.mod_avd_adapter.panel.updateInstalled": "更新完成",
+  "plugins.mod_avd_adapter.panel.updateCurrent": "已是最新版本",
+  "plugins.mod_avd_adapter.panel.updateCancelled": "更新已取消",
+  "plugins.mod_avd_adapter.panel.cdkFallback": "无法读取 Mirror 酱 CDK，本次改从 GitHub 下载。",
+  "plugins.mod_avd_adapter.game.config.info.name.tip": "在 MAS 中显示的游戏名称",
+  "plugins.mod_avd_adapter.game.config.info.concurrent_execution.tip": "是否允许该游戏的任务并发执行",
+  "plugins.mod_avd_adapter.game.config.info.path.tip": "选择 ModAVD 安装目录；尚未安装组件时可暂时留空",
+  "plugins.mod_avd_adapter.game.config.info.max_wait_time.tip": "等待模拟器操作完成的最长时间（秒）",
+  "plugins.mod_avd_adapter.game.config.info.max_wait_time.unit": "秒",
+  "plugins.mod_avd_adapter.game.config.info.force_kill_on_close.tip": "关闭模拟器时清理残留进程"
 }

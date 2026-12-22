@@ -65,10 +65,13 @@ globalThis.__AUTO_MAS_PLUGIN_MODULE__ = (() => {
         const rows = []
         if (update) rows.push(versions(t, update))
         if (warning) rows.push(h(Alert, { type: 'warning', message: warning, showIcon: true }))
-        if (current?.message) {
+        const lines = current?.lines?.length
+          ? current.lines.map(line => line.key ? t(line.key) : line.text)
+          : [current?.message]
+        for (const line of lines.filter(Boolean)) {
           rows.push(current.status === 'failed'
-            ? h(Alert, { type: 'error', message: current.message, showIcon: true })
-            : h('span', current.message))
+            ? h(Alert, { type: 'error', message: line, showIcon: true })
+            : h('span', line))
         }
         if (Number.isFinite(current?.percent)) {
           rows.push(h(Progress, {

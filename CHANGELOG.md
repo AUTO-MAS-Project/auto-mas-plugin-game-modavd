@@ -1,5 +1,9 @@
 # 更新日志
 
+## [Unreleased]
+
+- 在 Windows 上识别 `MODAVD_ROOT` 和本地固定盘根下的 ModAVD 整包目录。
+
 ## [1.0.0b5] - 2026-12-18
 
 - 修复在 Windows 选择新引擎目录内的程序时，插件找错 ModAVD 安装根目录的问题（#23）。

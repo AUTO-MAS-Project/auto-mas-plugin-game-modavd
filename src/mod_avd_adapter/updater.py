@@ -51,6 +51,21 @@ class _PanelLabel:
     """插件拥有的短文案由当前界面的语言决定，CLI 诊断只按原文展示。"""
 
     key: str
+    params: tuple[tuple[str, Any], ...] = ()
+
+    def to_line(self) -> dict[str, Any]:
+        line: dict[str, Any] = {"key": self.key}
+        if self.params:
+            line["params"] = dict(self.params)
+        return line
+
+
+class _PanelError(ValueError):
+    """携带面板翻译标签的插件校验错误；str(error) 仍保留中文用于日志与触发器。"""
+
+    def __init__(self, message: str, label: _PanelLabel) -> None:
+        super().__init__(message)
+        self.label = label
 
 
 #: 传了 Mirror 酱 CDK 的密文、modavd 却报 ``invalid_argument``（密文在这台机器上解不开）时，用空 CDK 再跑
@@ -71,7 +86,7 @@ class UpdateProgress:
     downloadedBytes: int | None = None
     totalBytes: int | None = None
     speedBytesPerSec: float | None = None
-    lines: list[dict[str, str]] = field(default_factory=list)
+    lines: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -220,7 +235,7 @@ def _panel_message(
     if any(isinstance(item, _PanelLabel) for item in items):
         return {
             "lines": [
-                {"key": item.key} if isinstance(item, _PanelLabel) else {"text": item}
+                item.to_line() if isinstance(item, _PanelLabel) else {"text": item}
                 for item in items
                 if item
             ]
@@ -239,8 +254,9 @@ async def _stopped_instances(cli: ModAvdCli) -> list[dict[str, Any]]:
             or item.get("busy")
             or item.get("status") not in {"offline", "create_failed"}
         ):
-            raise ValueError(
-                f"ModAVD 实例 {item['index']} 正在运行或状态未知，请先确认已关闭"
+            raise _PanelError(
+                f"ModAVD 实例 {item['index']} 正在运行或状态未知，请先确认已关闭",
+                _PanelLabel("updateInstanceActive", (("index", item["index"]),)),
             )
     return items
 
@@ -381,8 +397,16 @@ class Updater:
                     _error_text(error) if isinstance(error, CLIError) else str(error)
                 )
                 logger.warning(f"更新 ModAVD 失败：{message}")
+                panel_payload = (
+                    _panel_message(error.label)
+                    if isinstance(error, _PanelError)
+                    else {}
+                )
                 result = UpdateProgress(
-                    stage="failed", status="failed", message=message
+                    stage="failed",
+                    status="failed",
+                    message=message,
+                    **panel_payload,
                 )
             finally:
                 sending.cancel()
@@ -397,7 +421,13 @@ class Updater:
         reporter.set("checking", _PanelLabel("updateChecking"))
         status = _as_status(await cli.update("status"))
         if status.get("updatable") is not True:
-            raise ValueError(status.get("not_updatable_reason") or "这个根目录不能更新")
+            reason = status.get("not_updatable_reason")
+            if reason:
+                raise ValueError(reason)
+            raise _PanelError(
+                "这个根目录不能更新",
+                _PanelLabel("updateRootNotUpdatable"),
+            )
         await _stopped_instances(cli)
         try:
             data, notices = await _caller_update(
@@ -415,8 +445,20 @@ class Updater:
             try:
                 items = await _stopped_instances(cli)
             except ValueError as error:
+                version = _display(prepared)
+                if (
+                    isinstance(error, _PanelError)
+                    and error.label.key == "updateInstanceActive"
+                ):
+                    raise _PanelError(
+                        f"{version} 已下载并核对好，{error}，关闭后可直接安装",
+                        _PanelLabel(
+                            "updatePreparedInstanceActive",
+                            (("version", version), *error.label.params),
+                        ),
+                    ) from error
                 raise ValueError(
-                    f"{_display(prepared)} 已下载并核对好，{error}，关闭后可直接安装"
+                    f"{version} 已下载并核对好，{error}，关闭后可直接安装"
                 ) from error
             key = root_key(cli.root)
             _instance_snapshots[key] = items

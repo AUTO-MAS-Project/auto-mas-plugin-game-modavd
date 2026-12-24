@@ -122,6 +122,9 @@ async def test_cancelled_install_releases_snapshot_and_control(cli):
     assert task.cancelled()
     assert not control.busy and not updater.update_in_progress(cli.root)
     assert control.maintenance_snapshot["progress"]["stage"] == "cancelled"
+    assert control.maintenance_snapshot["progress"]["lines"] == [
+        {"key": "updateCancelled"}
+    ]
 
 
 @pytest.mark.asyncio
@@ -148,3 +151,75 @@ async def test_recovery_precedes_refresh_and_keeps_backup_retry(cli, monkeypatch
     monkeypatch.setattr(control, "sweep_backups", sweep)
     await control.restore_resources()
     assert events == ["status", "recover", "refresh", "retry"]
+
+
+@pytest.mark.asyncio
+async def test_update_result_is_translated_but_cli_messages_are_not(cli):
+    send = AsyncMock()
+    await updater.Updater(cli).update(send)
+    assert send.await_args.args[0].lines == [{"key": "updateInstalled"}]
+    # External diagnostics must never be treated as plugin translation keys.
+    payload = updater._panel_message(
+        "updateInstalled", [updater.CDK_UNREADABLE_NOTICE, "CLI: détail", "CLI: détail"]
+    )
+    assert payload["lines"] == [
+        {"text": "updateInstalled"},
+        {"key": "cdkFallback"},
+        {"text": "CLI: détail"},
+    ]
+    labeled = updater._PanelLabel("updateInstanceActive", (("index", 0),))
+    assert updater._panel_message("", [labeled, labeled]) == {
+        "lines": [{"key": "updateInstanceActive", "params": {"index": 0}}]
+    }
+
+
+@pytest.mark.asyncio
+async def test_update_failure_labels_are_parameterized_but_cli_reason_stays_raw(cli):
+    send = AsyncMock()
+    cli.list.side_effect = [
+        {"instances": [{"index": 0, "running": True, "status": "online"}]}
+    ]
+    with pytest.raises(
+        RuntimeError, match="ModAVD 实例 0 正在运行或状态未知，请先确认已关闭"
+    ):
+        await updater.Updater(cli).update(send)
+    progress = send.await_args.args[0]
+    assert progress.status == "failed"
+    assert progress.message == "ModAVD 实例 0 正在运行或状态未知，请先确认已关闭"
+    assert progress.lines == [{"key": "updateInstanceActive", "params": {"index": 0}}]
+
+    send.reset_mock()
+    cli.list.side_effect = [
+        _EMPTY,
+        {"instances": [{"index": 2, "running": True, "status": "online"}]},
+    ]
+    with pytest.raises(
+        RuntimeError,
+        match="1.1 已下载并核对好，ModAVD 实例 2 正在运行或状态未知，请先确认已关闭，关闭后可直接安装",
+    ):
+        await updater.Updater(cli).update(send)
+    progress = send.await_args.args[0]
+    assert progress.lines == [
+        {
+            "key": "updatePreparedInstanceActive",
+            "params": {"version": "1.1", "index": 2},
+        }
+    ]
+
+    send.reset_mock()
+    cli.update.side_effect = AsyncMock(return_value={"updatable": False})
+    with pytest.raises(RuntimeError, match="这个根目录不能更新"):
+        await updater.Updater(cli).update(send)
+    progress = send.await_args.args[0]
+    assert progress.message == "这个根目录不能更新"
+    assert progress.lines == [{"key": "updateRootNotUpdatable"}]
+
+    send.reset_mock()
+    cli.update.side_effect = AsyncMock(
+        return_value={"updatable": False, "not_updatable_reason": "CLI: read-only"}
+    )
+    with pytest.raises(RuntimeError, match="CLI: read-only"):
+        await updater.Updater(cli).update(send)
+    progress = send.await_args.args[0]
+    assert progress.message == "CLI: read-only"
+    assert progress.lines == []

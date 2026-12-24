@@ -39,5 +39,20 @@
   "plugins.mod_avd_adapter.panel.requiredAutoMas": "Erforderliche AUTO-MAS-Version",
   "plugins.mod_avd_adapter.panel.status": "Status",
   "plugins.mod_avd_adapter.panel.updateAvailable": "Aktualisieren",
-  "plugins.mod_avd_adapter.panel.version": "Version"
+  "plugins.mod_avd_adapter.panel.version": "Version",
+  "plugins.mod_avd_adapter.panel.updateChecking": "Nach Updates wird gesucht",
+  "plugins.mod_avd_adapter.panel.updateInstalling": "Update wird installiert",
+  "plugins.mod_avd_adapter.panel.updateInstalled": "Update installiert",
+  "plugins.mod_avd_adapter.panel.updateCurrent": "Bereits auf dem neuesten Stand",
+  "plugins.mod_avd_adapter.panel.updateCancelled": "Update abgebrochen",
+  "plugins.mod_avd_adapter.panel.updateInstanceActive": "Die ModAVD-Instanz {index} läuft oder ihr Status ist unbekannt. Bitte beenden Sie sie zuerst.",
+  "plugins.mod_avd_adapter.panel.updateRootNotUpdatable": "Dieser Stammordner kann nicht aktualisiert werden.",
+  "plugins.mod_avd_adapter.panel.updatePreparedInstanceActive": "{version} wurde heruntergeladen und geprüft, aber die ModAVD-Instanz {index} läuft oder ihr Status ist unbekannt. Beenden Sie sie, um direkt zu installieren.",
+  "plugins.mod_avd_adapter.panel.cdkFallback": "Der MirrorChyan-CDK konnte nicht gelesen werden. Der Download erfolgt stattdessen über GitHub.",
+  "plugins.mod_avd_adapter.game.config.info.name.tip": "In MAS angezeigter Spielname",
+  "plugins.mod_avd_adapter.game.config.info.concurrent_execution.tip": "Gleichzeitige Ausführung von Aufgaben für dieses Spiel erlauben",
+  "plugins.mod_avd_adapter.game.config.info.path.tip": "Den ModAVD-Installationsordner auswählen. Das Feld kann bis zur Komponenteninstallation leer bleiben.",
+  "plugins.mod_avd_adapter.game.config.info.max_wait_time.tip": "Maximale Wartezeit für eine Emulatoraktion in Sekunden",
+  "plugins.mod_avd_adapter.game.config.info.max_wait_time.unit": "s",
+  "plugins.mod_avd_adapter.game.config.info.force_kill_on_close.tip": "Beim Schließen des Emulators verbliebene Prozesse beenden"
 }

@@ -186,9 +186,7 @@ async def test_update_failure_labels_are_parameterized_but_cli_reason_stays_raw(
     progress = send.await_args.args[0]
     assert progress.status == "failed"
     assert progress.message == "ModAVD 实例 0 正在运行或状态未知，请先确认已关闭"
-    assert progress.lines == [
-        {"key": "updateInstanceActive", "params": {"index": 0}}
-    ]
+    assert progress.lines == [{"key": "updateInstanceActive", "params": {"index": 0}}]
 
     send.reset_mock()
     cli.list.side_effect = [

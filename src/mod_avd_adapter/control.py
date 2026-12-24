@@ -401,7 +401,7 @@ class Control(ManagedEmulatorControl[ModAvdGame, ModAvdDevice]):
         if self._emit_progress is not None:
             # 原始错误仅随检查结果回读，不广播 CLI 错误明细。
             if progress.status == "failed":
-                data = {**data, "message": ""}
+                data = {**data, "message": "", "lines": []}
             await self._emit_progress({**data, "seq": seq})
 
     async def maintenance(self, action: str) -> dict:

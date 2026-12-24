@@ -39,5 +39,20 @@
   "plugins.mod_avd_adapter.panel.requiredAutoMas": "AUTO-MAS-version som krävs",
   "plugins.mod_avd_adapter.panel.status": "Status",
   "plugins.mod_avd_adapter.panel.updateAvailable": "Uppdatera",
-  "plugins.mod_avd_adapter.panel.version": "Version"
+  "plugins.mod_avd_adapter.panel.version": "Version",
+  "plugins.mod_avd_adapter.panel.updateChecking": "Söker efter uppdateringar",
+  "plugins.mod_avd_adapter.panel.updateInstalling": "Installerar uppdateringen",
+  "plugins.mod_avd_adapter.panel.updateInstalled": "Uppdateringen har installerats",
+  "plugins.mod_avd_adapter.panel.updateCurrent": "Senaste versionen är redan installerad",
+  "plugins.mod_avd_adapter.panel.updateCancelled": "Uppdateringen avbröts",
+  "plugins.mod_avd_adapter.panel.updateInstanceActive": "ModAVD-instans {index} körs eller har okänd status. Stoppa den först.",
+  "plugins.mod_avd_adapter.panel.updateRootNotUpdatable": "Den här rotmappen kan inte uppdateras.",
+  "plugins.mod_avd_adapter.panel.updatePreparedInstanceActive": "{version} har hämtats och verifierats, men ModAVD-instans {index} körs eller har okänd status. Stoppa den för att installera direkt.",
+  "plugins.mod_avd_adapter.panel.cdkFallback": "Det gick inte att läsa MirrorChyans CDK. Hämtar från GitHub i stället.",
+  "plugins.mod_avd_adapter.game.config.info.name.tip": "Spelets namn i MAS",
+  "plugins.mod_avd_adapter.game.config.info.concurrent_execution.tip": "Tillåt att uppgifter för det här spelet körs samtidigt",
+  "plugins.mod_avd_adapter.game.config.info.path.tip": "Välj installationsmappen för ModAVD. Fältet kan lämnas tomt tills komponenterna är installerade.",
+  "plugins.mod_avd_adapter.game.config.info.max_wait_time.tip": "Längsta väntetid för en emulatoråtgärd i sekunder",
+  "plugins.mod_avd_adapter.game.config.info.max_wait_time.unit": "s",
+  "plugins.mod_avd_adapter.game.config.info.force_kill_on_close.tip": "Avsluta kvarvarande emulatorprocesser när emulatorn stängs"
 }

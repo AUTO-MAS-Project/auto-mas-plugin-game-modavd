@@ -57,11 +57,18 @@
 
 ## 首次使用
 
-1. 在插件中心启用 ModAVD 适配，选择本机的 ModAVD 安装目录。
+1. 在插件中心启用 ModAVD 适配，在「游戏管理」中查找已有安装，或手动选择 ModAVD 安装目录。
 2. 检查组件，选择已有实例或按下方要求新建一个实例。
 3. 在托管设置中选择设备，确认启动的是目标实例。
 
 需要支持协议 2、`start --launch`、`launch`、`--resolution`、`--timeout` 和指定更新源的 ModAVD。旧版命令行不再适配。
+
+### 查找已有安装
+
+Windows 上查找安装时，先检查指向安装目录的 `MODAVD_ROOT`，再检查各本地固定盘根下的
+`ModAVD` 文件夹（例如 `D:\ModAVD`）。只识别同时有 `ModAVD.exe` 和 `tools\modavd.exe`
+的整包目录，不会启动程序或要求已下载 Android 组件。解压在其他自定义位置且未设置
+`MODAVD_ROOT` 时，请手动选择该目录。
 
 ### 新建实例
 

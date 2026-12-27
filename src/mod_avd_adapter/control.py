@@ -11,7 +11,7 @@ from dataclasses import asdict
 from itertools import count
 from pathlib import Path
 from typing import Any, BinaryIO
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from auto_mas_core import Config, LockTicket, config_manager
 from auto_mas_core.adapters.game import (
@@ -34,6 +34,7 @@ from .adb import AvdHostAdb
 from .cli import NextCreationHints, resolve_cli
 from .config import GAME_TYPE_KEY, ModAvdDevice, ModAvdGame
 from .constants import AvdAdbInfo
+from .discovery import search_installations
 from .driver import ModAvdDriver, instance_details
 from .maafw_extras import avd_extras_supported, build_maafw_avd_config
 from .paths import (
@@ -41,6 +42,7 @@ from .paths import (
     manager_key_exe,
     root_from_manager_exe,
     root_from_selected_path,
+    root_key,
 )
 
 logger = get_logger("ModAvd 模拟器适配")
@@ -465,5 +467,13 @@ def resolve_installation(raw: str) -> str:
 
 
 async def search() -> list[ModAvdGame]:
-    """ModAVD 安装根目录由用户选择，系统卸载列表不包含其 CLI。"""
-    return []
+    """返回尚未激活的安装候选，选择后才写入宿主配置。"""
+    found = []
+    for root in await asyncio.to_thread(search_installations):
+        entry = ModAvdGame(
+            uid=uuid5(NAMESPACE_URL, f"modavd:{root_key(root)}"),
+            info={"name": "ModAVD", "path": root},
+        )
+        if entry.info.path is not None:
+            found.append(entry)
+    return found

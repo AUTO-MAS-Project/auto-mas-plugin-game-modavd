@@ -38,6 +38,13 @@
 选择 ModAVD 安装后，由其官方 CLI 管理实例、设置、组件检查与更新。
 需要支持协议 2、`start --launch`、`launch`、`--resolution`、`--timeout` 和指定更新源的 ModAVD。旧版命令行不再适配。
 
+## 查找已有安装
+
+Windows 上查找安装时，先检查指向安装目录的 `MODAVD_ROOT`，再检查各本地固定盘根下的
+`ModAVD` 文件夹（例如 `D:\ModAVD`）。只识别同时有 `ModAVD.exe` 和 `tools\modavd.exe`
+的整包目录，不会启动程序或要求已下载 Android 组件。解压在其他自定义位置且未设置
+`MODAVD_ROOT` 时，请手动选择该目录。
+
 ## 新建实例
 
 新建默认选 **Android 17（新引擎）**。ModAVD 0.53.x 及以前仍可选 **Android 14（经典）**；

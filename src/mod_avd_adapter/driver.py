@@ -169,6 +169,7 @@ def instance_details(item: dict[str, Any]) -> dict[str, Any]:
         "fps": _int_field(config, "fps"),
         "dataPartitionGb": _int_field(config, "data_partition_gb"),
         "initialized": item.get("initialized") is True,
+        "storageUnavailable": item.get("storage_unavailable") is True,
         "launcher": str(item.get("launcher") or ""),
         "renderer": str(item.get("renderer") or ""),
         "softwareRenderer": item.get("software_renderer") is True,
@@ -228,6 +229,9 @@ class ModAvdDriver:
     def device_info(self, item: dict[str, Any]) -> DeviceInfo:
         index = str(item["index"])
         status = map_status(item.get("status"), item.get("busy"))
+        # A missing external storage directory is not an ordinary stopped instance.
+        if item.get("storage_unavailable") is True and status == DeviceStatus.OFFLINE:
+            status = DeviceStatus.ERROR
         if index in self.watchdogs.frozen:
             status = DeviceStatus.ERROR
         pid = _int_field(item, "pid") or None

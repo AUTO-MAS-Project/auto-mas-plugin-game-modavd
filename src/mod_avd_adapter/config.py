@@ -49,6 +49,28 @@ if TYPE_CHECKING:
 
 
 class ModAvdDevice(ManagedEmulatorDevice):
+    def _vis_actions(self) -> UiVisibility:
+        if self.details.storageUnavailable:
+            return UiVisibility.DISABLE
+        return super()._vis_actions()
+
+    @virtual_field("ui.hints")
+    def _get_ui_hints(self):
+        hints = super()._get_ui_hints()
+        if self.details.storageUnavailable:
+            for hint in hints.get("action", []):
+                if hint["field"] == "settings":
+                    hint["editable"] = False
+        return hints
+
+    @ui_visibility("details.storageUnavailable")
+    def _vis_storage_unavailable(self) -> UiVisibility:
+        return (
+            UiVisibility.DISABLE
+            if self.details.storageUnavailable
+            else UiVisibility.HIDE
+        )
+
     @ui_visibility("action.minimize")
     def _vis_minimize(self) -> UiVisibility:
         return UiVisibility.HIDE
@@ -67,6 +89,10 @@ class ModAvdDevice(ManagedEmulatorDevice):
         fps: int | None = Field(default=None, description="帧率")
         dataPartitionGb: int | None = Field(default=None, description="数据分区 GB")
         initialized: bool = Field(default=False, description="已初始化")
+        storageUnavailable: bool = Field(
+            default=False,
+            description="实例存放位置不可用，请在 ModAVD 管理器检查后刷新设备",
+        )
         launcher: str = Field(default="", description="启动器")
         renderer: str = Field(default="", description="渲染器")
         softwareRenderer: bool = Field(default=False, description="软件渲染")

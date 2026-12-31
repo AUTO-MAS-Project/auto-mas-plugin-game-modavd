@@ -42,6 +42,7 @@ maatouch。它和 AVDExtras 挂在同一个 EmulatorExtras 位上，读 ``extras
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -57,38 +58,57 @@ def modavd_extras_library(root: str | Path) -> Path:
     return Path(root) / MODAVD_EXTRAS_LIBRARY
 
 
+def _static_emu_webrtc_start_command(console_port: int) -> list[str]:
+    """新引擎（Android 17）控制台没有 ``screenrecord webrtc start``，但开机已带 ``-share-vid``，
+    同名共享内存 ``SHM_videmulator<控制台端口>`` 一直在。AVDExtras 只读取 stdout 前两个空白分隔词
+    （共享内存名 + ``OK``），这里直接打印它们即可复用共享内存截图。
+    """
+    shm = f"videmulator{int(console_port)}"
+    if sys.platform == "win32":
+        return ["cmd.exe", "/c", f"echo {shm} & echo OK"]
+    return ["/bin/sh", "-c", f"printf '{shm}\\nOK\\n'"]
+
+
 def build_maafw_avd_config(
     adb_path: str | Path,
     server_port: int,
     console_port: int,
     *,
     modavd_root: str | Path | None = None,
+    engine: str | None = None,
 ) -> dict[str, Any]:
     """AdbController 的 ``config``：开 AVDExtras，推流开关改走私有 adb server。
 
     ``modavd_root`` 给了 ModAVD 根目录、且截图库在时，再写一份 ``extras.modavd``
     （根目录 + 控制台端口），交给 MaaFramework 6.0 起的 ModAVDExtras。
+    ``engine == "next"`` 时，``command.EmuWebrtcStart`` 直接输出共享内存名与 ``OK``，
+    避免 MaaFramework 5.x 在新引擎上调用已移除的控制台命令导致连接失败。
     """
     adb = str(adb_path)
+    port = int(console_port)
     extras: dict[str, Any] = {"avd": {"enable": True}}
     if modavd_root is not None and modavd_extras_library(modavd_root).is_file():
         extras["modavd"] = {
             "enable": True,
             "path": str(Path(modavd_root)),
-            "console_port": int(console_port),
+            "console_port": port,
         }
+    if engine == "next":
+        webrtc_start = _static_emu_webrtc_start_command(port)
+    else:
+        webrtc_start = [
+            adb,
+            "-P",
+            str(int(server_port)),
+            "-s",
+            f"emulator-{port}",
+            "emu",
+            "screenrecord webrtc start",
+        ]
     return {
         "extras": extras,
         "command": {
-            "EmuWebrtcStart": [
-                adb,
-                "-P",
-                str(int(server_port)),
-                "-s",
-                f"emulator-{int(console_port)}",
-                "emu",
-                "screenrecord webrtc start",
-            ],
+            "EmuWebrtcStart": webrtc_start,
             "EmuWebrtcStop": [adb, "-P", str(int(server_port)), "version"],
         },
     }

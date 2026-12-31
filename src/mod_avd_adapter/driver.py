@@ -290,7 +290,14 @@ class ModAvdDriver:
         )
         if item is None:
             raise RuntimeError(f"ModAVD 实例 {idx} 不存在")
-        return AvdAdbInfo(adb_exe, server_port, _ports_from_cli(item, idx))
+        raw_engine = item.get("engine")
+        engine = raw_engine if isinstance(raw_engine, str) and raw_engine else None
+        return AvdAdbInfo(
+            adb_exe,
+            server_port,
+            _ports_from_cli(item, idx),
+            engine=engine,
+        )
 
     async def host_adb(self, idx: str) -> AvdHostAdb:
         """宿主进程对这台实例发 adb 命令的通道（``modavd adb``，见 :class:`AvdHostAdb`）。

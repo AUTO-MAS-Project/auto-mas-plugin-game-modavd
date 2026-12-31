@@ -443,6 +443,7 @@ class Control(ManagedEmulatorControl[ModAvdGame, ModAvdDevice]):
             info.adb_server_port,
             info.ports.console,
             modavd_root=self.installation_root(uid),
+            engine=info.engine,
         )
 
     def supports_maafw_adb_extra_version(self, version: str | None) -> bool | None:

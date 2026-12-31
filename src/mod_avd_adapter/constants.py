@@ -60,6 +60,7 @@ class AvdAdbInfo:
     adb_exe: str
     adb_server_port: int
     ports: InstancePorts
+    engine: str | None = None
 
 
 #: µLauncher（ModAVD 首次开机装进客体的轻量桌面）的包名：清后台时不动它。

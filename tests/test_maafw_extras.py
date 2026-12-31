@@ -63,3 +63,45 @@ def test_avd_extras_version_gate_unchanged():
     assert avd_extras_supported("5.7.0") is True
     assert avd_extras_supported("6.0.0b3") is True
     assert avd_extras_supported(None) is None
+
+
+def test_next_engine_emits_static_shm_name_windows(monkeypatch):
+    import mod_avd_adapter.maafw_extras as mod
+
+    monkeypatch.setattr(mod.sys, "platform", "win32")
+    config = build_maafw_avd_config("adb.exe", 31099, 31100, engine="next")
+
+    assert config["extras"] == {"avd": {"enable": True}}
+    assert config["command"]["EmuWebrtcStart"] == [
+        "cmd.exe",
+        "/c",
+        "echo videmulator31100 & echo OK",
+    ]
+    assert config["command"]["EmuWebrtcStop"] == ["adb.exe", "-P", "31099", "version"]
+
+
+def test_next_engine_emits_static_shm_name_posix(monkeypatch):
+    import mod_avd_adapter.maafw_extras as mod
+
+    monkeypatch.setattr(mod.sys, "platform", "linux")
+    config = build_maafw_avd_config("adb", 31099, 31100, engine="next")
+
+    assert config["command"]["EmuWebrtcStart"] == [
+        "/bin/sh",
+        "-c",
+        "printf 'videmulator31100\\nOK\\n'",
+    ]
+
+
+def test_classic_engine_keeps_adb_webrtc_start():
+    config = build_maafw_avd_config("adb.exe", 31099, 31100, engine="classic")
+
+    assert config["command"]["EmuWebrtcStart"] == [
+        "adb.exe",
+        "-P",
+        "31099",
+        "-s",
+        "emulator-31100",
+        "emu",
+        "screenrecord webrtc start",
+    ]

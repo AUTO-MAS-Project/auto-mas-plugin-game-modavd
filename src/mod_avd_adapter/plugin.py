@@ -8,6 +8,7 @@ from auto_mas_core import Config, GameAdapterPlugin, GameTypeDecl, config_manage
 from auto_mas_core.adapters.game import game_control_created
 from auto_mas_core.utils import get_logger
 
+from . import macos
 from .config import GAME_TYPE_KEY, ModAvdDevice, ModAvdGame
 from .control import Control, resolve_installation, search
 
@@ -23,8 +24,8 @@ class Plugin(GameAdapterPlugin):
     )
 
     async def pre_enable(self):
-        if sys.platform != "win32":
-            raise RuntimeError("此游戏适配仅支持 Windows")
+        if sys.platform != "win32" and not macos.supported():
+            raise RuntimeError("此游戏适配支持 Windows 和 Apple Silicon macOS")
 
     async def on_enable(self):
         self._controls = {}

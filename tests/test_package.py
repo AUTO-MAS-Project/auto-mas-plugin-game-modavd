@@ -17,6 +17,7 @@ def test_package_files():
         "control.py",
         "driver.py",
         "maafw_extras.py",
+        "macos.py",
         "paths.py",
         "plugin.py",
         "preview.py",

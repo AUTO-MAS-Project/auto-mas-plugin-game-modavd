@@ -29,7 +29,7 @@ from auto_mas_core.devices import DeviceInfo, DeviceStatus, InstanceSettings
 from auto_mas_core.utils import get_logger
 from PIL import Image
 
-from . import settings, updater
+from . import macos, settings, updater
 from .adb import AvdHostAdb, ScriptAdb
 from .applaunch import AppLaunchResult, LaunchReason, launch_result_from_start
 from .cli import CLIError, ModAvdCli, instance_items, map_cli_error
@@ -60,18 +60,22 @@ _NEXT_REQUIRED = {
 }
 
 
-def _require_next_components(result: object, *, allows_classic_creation: bool) -> None:
+def _require_next_components(
+    result: object, *, allows_classic_creation: bool, native: bool = False
+) -> None:
     malformed = "ModAVD 未返回完整的 Android 17 组件状态，请更新或修复 ModAVD。"
     if not isinstance(result, dict):
         raise RuntimeError(malformed)
     rows = result.get("components")
     next_info = result.get("next")
     marker = next_info.get("marker") if isinstance(next_info, dict) else None
-    if (
-        not isinstance(rows, list)
-        or not isinstance(marker, dict)
-        or not isinstance(marker.get("ok"), bool)
-    ):
+    required = _NEXT_REQUIRED
+    if native:
+        # Darwin checks the engine digest and qemu-img in the component report.
+        # The stock ARM64 Play image has no bundled KernelSU.
+        required = {k: v for k, v in _NEXT_REQUIRED.items() if k != "kernelsu-next"}
+        required["emulator-sdk"] = "SDK 模拟器工具"
+    if not isinstance(rows, list):
         raise RuntimeError(malformed)
     entries: dict[str, dict[str, Any]] = {}
     for entry in rows:
@@ -87,13 +91,21 @@ def _require_next_components(result: object, *, allows_classic_creation: bool) -
         entries[ident] = entry
     missing = {
         ident: label
-        for ident, label in _NEXT_REQUIRED.items()
+        for ident, label in required.items()
         if not entries.get(ident, {}).get("installed")
     }
     for ident, row in entries.items():
-        if ident not in _NEXT_REQUIRED and not row["optional"] and not row["installed"]:
+        if ident not in required and not row["optional"] and not row["installed"]:
             name = row.get("name")
             missing[ident] = name if isinstance(name, str) and name else ident
+    if native:
+        if missing:
+            raise RuntimeError(
+                "请在 ModAVD 中补全 macOS Next 组件：" + "、".join(missing.values())
+            )
+        return
+    if not isinstance(marker, dict) or not isinstance(marker.get("ok"), bool):
+        raise RuntimeError(malformed)
     actions = []
     if not marker["ok"]:
         detail = marker.get("problem")
@@ -257,6 +269,12 @@ class ModAvdDriver:
             raise RuntimeError(f"ModAVD 实例 {idx} 不存在")
         return self.device_info(await self._instance_info(idx))
 
+    async def next_source(self, idx: str) -> macos.NextSource:
+        if updater.update_in_progress(self.root):
+            raise RuntimeError("ModAVD 正在更新，更新完再用")
+        data = await self.cli.list_extras()
+        return await asyncio.to_thread(macos.prepare_source, self.root, idx, data)
+
     async def preview_frame(self, idx: str) -> Image.Image:
         """只在当前安装仍提供该实例时打开共享帧；竖屏实例还原为桌面朝向。"""
         item = await self._instance_info(idx)
@@ -265,6 +283,13 @@ class ModAvdDriver:
         port = _ports_from_cli(item, idx).console
         config = item.get("config")
         portrait = isinstance(config, dict) and config.get("orientation") == "portrait"
+        if macos.native(self.root):
+            source = await self.next_source(idx)
+            if port != source.port:
+                raise RuntimeError("ModAVD 实例端口已变化")
+            return await asyncio.to_thread(
+                capture_frame, self.root, port, portrait=portrait, source=source
+            )
         return await asyncio.to_thread(
             capture_frame, self.root, port, portrait=portrait
         )
@@ -498,6 +523,7 @@ class ModAvdDriver:
                 _require_next_components(
                     await self.cli.next_components(),
                     allows_classic_creation=self.cli.allows_classic_creation,
+                    native=macos.native(self.root),
                 )
             check_result = await self.cli.check(memory=memory)
         except CLIError as error:

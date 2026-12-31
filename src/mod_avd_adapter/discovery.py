@@ -1,4 +1,4 @@
-"""发现 Windows 上使用官方整包布局的 ModAVD 安装。"""
+"""发现本地 Windows 整包和明确选择的 macOS Next 安装。"""
 
 import ctypes
 import os
@@ -6,6 +6,7 @@ import stat
 from collections.abc import Callable
 from pathlib import Path
 
+from . import macos
 from .paths import root_key
 
 
@@ -52,6 +53,17 @@ def search_installations() -> list[Path]:
     candidates = [drive / "ModAVD" for drive in drives]
     if configured := os.environ.get("MODAVD_ROOT", "").strip():
         candidates.insert(0, Path(configured))
+        selected = Path(configured)
+        if (
+            selected.is_absolute()
+            and ".." not in selected.parts
+            and macos.native(selected)
+        ):
+            try:
+                macos.cli_path(selected)
+            except (RuntimeError, OSError):
+                return []
+            return [selected]
     found: dict[str, Path] = {}
     for root in candidates:
         if not root.is_absolute() or ".." in root.parts:

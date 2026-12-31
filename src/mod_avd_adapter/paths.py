@@ -25,6 +25,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from . import macos
 from .constants import SDK_DIR
 
 
@@ -46,6 +47,8 @@ def manager_key_exe(root: str | Path) -> Path:
     它是 ``DeviceRef.manager_path`` 与实例锁的键，靠它反推根目录（:func:`root_from_manager_exe`），
     所以始终落在根目录下；只当键用，这个文件在不在都不影响（模拟器由 modavd 起）。
     """
+    if macos.native(Path(root)):
+        return Path(root) / macos.ENGINE
     return Path(root) / SDK_DIR / "emulator" / "emulator.exe"
 
 
@@ -57,6 +60,8 @@ def root_from_manager_exe(manager_exe: str | Path) -> Path:
 def is_manager_key(path: str | Path) -> bool:
     """是不是管理器键的形状：``<任意>\\sdk\\emulator\\emulator.exe``（大小写不敏感）。"""
     selected = Path(path)
+    if selected.parts[-3:] == macos.ENGINE.parts:
+        return True
     return (
         selected.name.casefold() == "emulator.exe"
         and selected.parent.name.casefold() == "emulator"
@@ -81,6 +86,10 @@ def root_from_selected_path(selected: str | Path) -> Path:
     path = Path(selected)
     if is_manager_key(path):
         return root_from_manager_exe(path)
+    if path.parts[-2:] in (macos.CLI.parts, ("tools", "modavd-manager")):
+        return path.parent.parent
+    if path.name == "ModAVD.app":
+        return path.parent
     if not (path.suffix.casefold() == ".exe" or path.is_file()):
         return path
     if path.name.casefold() == "modavd.exe":

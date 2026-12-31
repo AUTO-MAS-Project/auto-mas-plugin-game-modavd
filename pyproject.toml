@@ -15,7 +15,7 @@ keywords = ["auto-mas-plugin", "auto-mas-id:mod_avd_adapter"]
 dependencies = ["auto-mas-core>=5.10.0b4,<5.11", "pillow"]
 
 [project.urls]
-Changelog = "https://github.com/AUTO-MAS-Project/auto-mas-plugin-game-modavd/blob/master/CHANGELOG.md"
+Changelog = "https://github.com/AUTO-MAS-Project/auto-mas-plugin-game-modavd/blob/main/CHANGELOG.md"
 Homepage = "https://github.com/AUTO-MAS-Project/auto-mas-plugin-game-modavd"
 Repository = "https://github.com/AUTO-MAS-Project/auto-mas-plugin-game-modavd"
 Documentation = "https://github.com/AUTO-MAS-Project/auto-mas-plugin-game-modavd/blob/master/README.md"

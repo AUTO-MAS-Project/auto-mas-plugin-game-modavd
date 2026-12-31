@@ -1,5 +1,9 @@
 # 更新日志
 
+## 未发布
+
+- Apple Silicon 支持 Next 实例管理、ModAVDExtras 实时预览和 MaaFramework 6 连接。
+
 ## [2.0.4] - 2026-12-27
 
 - 支持从 5.10.0-beta.4 起的 AUTO-MAS 5.10 系列版本。

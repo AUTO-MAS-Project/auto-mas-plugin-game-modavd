@@ -34,6 +34,7 @@ from auto_mas_core import Config
 from auto_mas_core.host.utils_common_proxy_env import proxy_environment
 from auto_mas_core.utils import get_logger
 
+from . import macos
 from .cli import CLIError, ModAvdCli, UpdateProgressEvent, instance_items, resolve_cli
 from .paths import root_key
 
@@ -316,6 +317,13 @@ class Updater:
         self.cli = cli
         self.checked: _Checked | None = None
 
+    def _settings(self) -> UpdateSettings:
+        # macOS CLI uses its own saved source and Keychain. Do not even
+        # serialize a Windows CDK in the host process on this path.
+        if macos.native(self.cli.root):
+            return UpdateSettings("manager", Config.VERSION, "")
+        return update_settings()
+
     def _remember_check(self, data: dict, source: str) -> None:
         if data.get("checked") is True:
             self.checked = _Checked(
@@ -327,7 +335,7 @@ class Updater:
             self.checked = _Checked(source, check_error=_text(data["check_error"]))
 
     async def status(self, *, check: bool = False) -> dict[str, Any]:
-        settings = update_settings()
+        settings = self._settings()
         if self.checked and self.checked.source != settings.source:
             self.checked = None
         data = None
@@ -416,7 +424,7 @@ class Updater:
 
     async def _install(self, reporter: _Reporter) -> UpdateProgress:
         cli = self.cli
-        settings = update_settings()
+        settings = self._settings()
         env = proxy_environment(Config.proxy)
         reporter.set("checking", _PanelLabel("updateChecking"))
         status = _as_status(await cli.update("status"))

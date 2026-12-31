@@ -45,13 +45,29 @@ Windows 上查找安装时，先检查指向安装目录的 `MODAVD_ROOT`，再�
 的整包目录，不会启动程序或要求已下载 Android 组件。解压在其他自定义位置且未设置
 `MODAVD_ROOT` 时，请手动选择该目录。
 
+### Apple Silicon macOS
+
+请选择含 `tools/modavd` 与 `sdk/engine-next` 的可信安装目录。设置 `MODAVD_ROOT` 后可以直接查找。
+支持目录软链接，实例锁使用规范路径。只读检查不会启动程序。更新沿用 Manager 已保存的来源和钥匙串设置。
+
+实时预览和 MaaFramework 连接需要自编 Next、ModAVDExtras v5 与支持 `list --extras` 的配套 Manager。
+临时签名构建请先核验整包，再按说明登记程序。实例运行后，插件从命令行取得已验证的库和端口，
+在 `~/Library/Application Support/ModAVD/AUTO-MAS` 下写入私有副本与实例绑定文件。
+关闭宿主和所有 Maa 客户端后可以移除这份缓存。重新连接时会重新生成。请勿分享连接目录。
+
+请使用 MaaFramework 6.0 或更新版本的 EmulatorExtras 截图和输入。连接配置只启用 ModAVDExtras，
+不启动 WebRTC。缺少库、签名或共享画面时会报告连接失败。脚本仍通过专用 ADB 服务执行命令。
+传统的 Windows DLL 和 AVDExtras 配置保持不变。
+
 ## 新建实例
 
 新建默认选 **Android 17（新引擎）**。ModAVD 0.53.x 及以前仍可选 **Android 14（经典）**；
 从 ModAVD 0.54 起只新建 Android 17。旧设置选过 Android 14 的，请在插件的新建设置中明确改成 Android 17。
 插件不会自动改这个设置，也不改变已有实例的引擎或日常操作。
 
-Android 17 需要 ModAVD 0.52.0 或更新版本。创建前会检查 Android 17 Google Play 镜像、ADB 平台工具、
+macOS 只支持 Android 17，创建前检查平台工具、SDK 模拟器工具、自编引擎或受支持的 Preview，以及 ARM64 镜像。
+
+Windows 上 Android 17 需要 ModAVD 0.52.0 或更新版本。创建前会检查 Android 17 Google Play 镜像、ADB 平台工具、
 新引擎的自编标记及随整包的 KernelSU。若提示缺少镜像，可到 ModAVD 补全 Android 17 组件；
 若随包文件缺失或校验失败，请更新或重新安装 ModAVD 整包。适配不会替用户自动下载，也不会改用另一引擎。
 新引擎的内存、CPU 和帧率由管理器校验，插件不把数值改成固定档位；管理器报告了范围或可用帧率时，

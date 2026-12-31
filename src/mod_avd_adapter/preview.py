@@ -5,6 +5,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from . import macos
+
 
 class _OpenParams(C.Structure):
     _fields_ = [
@@ -14,6 +16,13 @@ class _OpenParams(C.Structure):
         ("client_name", C.c_char_p),
         ("flags", C.c_uint32),
         ("timeout_ms", C.c_int),
+    ]
+
+
+class _WatchParams(_OpenParams):
+    _fields_ = [
+        ("producer_path", C.c_char_p),
+        ("console_token_path", C.c_char_p),
     ]
 
 
@@ -30,11 +39,23 @@ class _FrameInfo(C.Structure):
 
 
 def capture_frame(
-    root: Path, console_port: int, *, portrait: bool = False
+    root: Path,
+    console_port: int,
+    *,
+    portrait: bool = False,
+    source: macos.NextSource | None = None,
 ) -> Image.Image:
-    from _ctypes import FreeLibrary
+    if source is not None:
+        from _ctypes import dlclose as close_library
 
-    sdk = C.CDLL(str(root / "extras" / "modavd_extras.dll"))
+        if source.port != console_port:
+            raise RuntimeError("ModAVD 端口不匹配")
+        path = source.library
+    else:
+        from _ctypes import FreeLibrary as close_library
+
+        path = root / "extras" / "modavd_extras.dll"
+    sdk = C.CDLL(str(path))
     try:
         sdk.modavd_open.argtypes = [C.POINTER(_OpenParams), C.POINTER(C.c_void_p)]
         sdk.modavd_close.argtypes = [C.c_void_p]
@@ -48,12 +69,19 @@ def capture_frame(
             C.c_size_t,
             C.POINTER(_FrameInfo),
         ]
-        params = _OpenParams(
-            size=C.sizeof(_OpenParams),
-            console_port=console_port,
-            client_name=b"AUTO-MAS overview",
-            timeout_ms=1000,
-        )
+        params: _OpenParams
+        if source is not None:
+            if sdk.modavd_api_version() < 5:
+                raise RuntimeError("Next 共享画面需要 ModAVDExtras v5")
+            params = _WatchParams()
+            params.flags = 3  # NO_START | WATCH; never start WebRTC or open a console
+            params.producer_path = str(source.producer).encode()
+        else:
+            params = _OpenParams()
+        params.size = C.sizeof(params)
+        params.console_port = console_port
+        params.client_name = b"AUTO-MAS overview"
+        params.timeout_ms = 1000
         handle = C.c_void_p()
         if sdk.modavd_open(C.byref(params), C.byref(handle)) != 0:
             raise RuntimeError("ModAVD frame sharing unavailable")
@@ -84,4 +112,4 @@ def capture_frame(
         finally:
             sdk.modavd_close(handle)
     finally:
-        FreeLibrary(sdk._handle)
+        close_library(sdk._handle)

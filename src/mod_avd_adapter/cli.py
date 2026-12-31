@@ -41,6 +41,7 @@ from auto_mas_core.devices.process import (
 )
 from auto_mas_core.utils import get_logger
 
+from . import macos
 from .constants import CreationEngine
 from .process import (
     STOP_PROCESS_TIMEOUT_SECONDS,
@@ -401,7 +402,12 @@ class ModAvdCli:
         raw_runner: RawRunner | None = None,
     ) -> None:
         self.root = Path(root)
-        self.exe = Path(exe) if exe is not None else self.root / CLI_EXE_RELATIVE_PATH
+        self.native = exe is None and macos.native(self.root)
+        self.exe = (
+            macos.cli_path(self.root)
+            if self.native
+            else (Path(exe) if exe is not None else self.root / CLI_EXE_RELATIVE_PATH)
+        )
         self._runner = runner or run_process
         self._raw_runner = raw_runner or run_raw_process
         self._reported_version: tuple[_ExeIdentity | None, _ManagerVersion | None] = (
@@ -515,6 +521,8 @@ class ModAvdCli:
         *command_args: str,
         include_root: bool = True,
     ) -> list[str]:
+        if self.native and macos.cli_path(self.root) != self.exe:
+            raise ModAvdUnavailable("ModAVD 目录在连接后发生变化")
         args = [str(self.exe)]
         if include_root:
             args.extend(("--root", str(self.root)))
@@ -610,6 +618,9 @@ class ModAvdCli:
                 await self.version()
         self._record_next_hints(identity, result)
         return result
+
+    async def list_extras(self) -> Any:
+        return await self._call("list", "--extras")
 
     async def info(self, index: str | int) -> Any:
         return await self._call("info", str(index))
@@ -837,7 +848,11 @@ class ModAvdCli:
         args = [action]
         if automas_version and action in {"check", "prepare", "install"}:
             args.extend(("--automas-version", automas_version))
-        if action != "recover" and (source is not None or cdk_dpapi is not None):
+        if (
+            not self.native
+            and action != "recover"
+            and (source is not None or cdk_dpapi is not None)
+        ):
             args.extend(("--source", source or "github"))
             args.extend(("--cdk-dpapi", cdk_dpapi or ""))
         on_line = (

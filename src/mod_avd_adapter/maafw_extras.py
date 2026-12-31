@@ -112,12 +112,12 @@ def parse_version(text: str | None) -> tuple[int, ...] | None:
     return tuple(int(part or 0) for part in match.groups())
 
 
-def avd_extras_supported(version: str | None) -> bool | None:
+def avd_extras_supported(version: str | None, *, native: bool = False) -> bool | None:
     """运行环境的 MaaFramework 带不带 AVDExtras；版本认不出返回 ``None``。"""
     parsed = parse_version(version)
     if parsed is None:
         return None
-    return parsed >= AVD_EXTRAS_MIN_MAAFW_VERSION
+    return parsed >= ((6, 0, 0) if native else AVD_EXTRAS_MIN_MAAFW_VERSION)
 
 
 __all__ = [

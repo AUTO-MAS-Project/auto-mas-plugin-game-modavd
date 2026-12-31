@@ -29,7 +29,7 @@ from auto_mas_core.devices import (
 from auto_mas_core.utils import file_lock, get_logger
 from PIL import Image
 
-from . import updater
+from . import macos, updater
 from .adb import AvdHostAdb
 from .cli import NextCreationHints, resolve_cli
 from .config import GAME_TYPE_KEY, ModAvdDevice, ModAvdGame
@@ -302,7 +302,10 @@ class Control(ManagedEmulatorControl[ModAvdGame, ModAvdDevice]):
         }
 
     def supports_preview(self, uid: UUID) -> bool:
-        return (self.installation_root(uid) / "extras" / "modavd_extras.dll").is_file()
+        root = self.installation_root(uid)
+        if macos.native(root):
+            return (root / macos.LIBRARY).is_file()
+        return (root / "extras" / "modavd_extras.dll").is_file()
 
     async def preview_frame(self, uid: UUID) -> Image.Image:
         driver = await self.driver()
@@ -437,6 +440,10 @@ class Control(ManagedEmulatorControl[ModAvdGame, ModAvdDevice]):
         return await driver.host_adb(self.config.devices[uid].info.index)
 
     async def maafw_adb_extra(self, uid: UUID) -> dict[str, object]:
+        if macos.native(self.installation_root(uid)):
+            driver = await self.driver()
+            source = await driver.next_source(self.config.devices[uid].info.index)
+            return source.config()
         info = await self.adb_info(uid)
         return build_maafw_avd_config(
             Path(info.adb_exe),
@@ -446,7 +453,9 @@ class Control(ManagedEmulatorControl[ModAvdGame, ModAvdDevice]):
         )
 
     def supports_maafw_adb_extra_version(self, version: str | None) -> bool | None:
-        return avd_extras_supported(version)
+        return avd_extras_supported(
+            version, native=macos.native(self.installation_root(None))
+        )
 
     def installation_root(self, uid: UUID | None) -> Path:
         path = self.config.info.path

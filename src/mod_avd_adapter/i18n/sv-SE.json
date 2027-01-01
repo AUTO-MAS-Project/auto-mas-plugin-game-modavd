@@ -1,4 +1,10 @@
 {
+  "plugins.mod_avd_adapter.device.config.action.connection.label": "Startinställningar",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.label": "Startläge",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.tip": "Gäller endast nästa kallstart. Instanser som redan körs behåller sitt läge. Följ globala inställningar innebär tyst läge för schemalagda körningar och fönster vid manuell start.",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.options.auto": "Följ globala inställningar (standard)",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.options.window": "Start med fönster",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.options.headless": "Bakgrundsstart (headless)",
   "plugins.mod_avd_adapter.display_name": "ModAVD-emulatoradapter",
   "plugins.mod_avd_adapter.game.config.info.path.label": "ModAVD installationsmapp",
   "plugins.mod_avd_adapter.game.config.info.force_kill_on_close.warning": "Kan orsaka emulator dataförlust",

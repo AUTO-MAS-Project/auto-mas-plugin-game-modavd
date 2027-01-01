@@ -1,4 +1,10 @@
 {
+  "plugins.mod_avd_adapter.device.config.action.connection.label": "起動設定",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.label": "起動方式",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.tip": "次回のコールドスタートのみ適用します。実行中のインスタンスは現在の方式を維持します。全体設定に従う場合、自動実行は全体のサイレント設定、手動起動はウィンドウを使用します。",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.options.auto": "全体設定に従う（既定）",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.options.window": "ウィンドウ起動",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.options.headless": "バックグラウンド起動（ヘッドレス）",
   "plugins.mod_avd_adapter.display_name": "ModAVD エミュレーター",
   "plugins.mod_avd_adapter.game.config.info.path.label": "ModAVD インストール先",
   "plugins.mod_avd_adapter.game.config.info.force_kill_on_close.warning": "エミュレーターのデータが失われる可能性があります",

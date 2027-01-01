@@ -151,7 +151,7 @@ def _setup(tmp_path: Path, monkeypatch, *, baselines: dict | None = None):
     uid = uuid4()
     device = _Node(
         uid=uid,
-        info=SimpleNamespace(index="0", tombstone=False, slot=0),
+        info=SimpleNamespace(index="0", tombstone=False, slot=0, start_mode="auto"),
         session=SimpleNamespace(backup={}),
     )
     config = _Node(

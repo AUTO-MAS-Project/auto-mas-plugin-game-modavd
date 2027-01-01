@@ -1,4 +1,10 @@
 {
+  "plugins.mod_avd_adapter.device.config.action.connection.label": "Starteinstellungen",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.label": "Startmodus",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.tip": "Gilt erst beim nächsten Kaltstart. Laufende Instanzen behalten ihren Modus. Bei globaler Einstellung gilt der Ruhemodus für geplante Aufgaben; manuelle Starts bleiben im Fenster.",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.options.auto": "Globale Einstellung (Standard)",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.options.window": "Start mit Fenster",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.options.headless": "Hintergrundstart (Headless)",
   "plugins.mod_avd_adapter.display_name": "ModAVD Emulatoradapter",
   "plugins.mod_avd_adapter.game.config.info.path.label": "ModAVD-Installationsordner",
   "plugins.mod_avd_adapter.game.config.info.force_kill_on_close.warning": "Kann Emulator Datenverlust verursachen",

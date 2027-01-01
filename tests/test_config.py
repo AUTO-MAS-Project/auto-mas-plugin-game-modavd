@@ -129,3 +129,57 @@ async def test_maintenance_progress_is_targeted_and_tag_is_virtual(monkeypatch):
     assert snapshot["tag"]["color"] == "green"
     assert snapshot["maintenance"]["seq"] > send.await_args.args[0]["seq"]
     assert "ui" not in game.model_dump(mode="json", context={"audience": "persist"})
+
+
+@pytest.mark.asyncio
+async def test_device_start_mode_file_reload_and_legacy_default(tmp_path):
+    import yaml
+
+    from mod_avd_adapter.config import ModAvdDevice
+
+    path = tmp_path / "game.yaml"
+    game = ModAvdGame()
+    config_manager.register_root(game, path)
+    try:
+        await game.activate()
+        first = game.devices.add(ModAvdDevice, payload={"info": {"index": "0"}})
+        second = game.devices.add(ModAvdDevice, payload={"info": {"index": "1"}})
+        await game.devices.commit()
+        await config_manager.flush()
+    finally:
+        config_manager.unregister_root(game)
+    # The legacy YAML contained exactly the same device records without start_mode.
+    legacy = yaml.safe_load(path.read_text(encoding="utf-8"))
+
+    def remove_mode(value):
+        if isinstance(value, dict):
+            value.pop("start_mode", None)
+            for item in value.values():
+                remove_mode(item)
+        elif isinstance(value, list):
+            for item in value:
+                remove_mode(item)
+
+    remove_mode(legacy)
+    path.write_text(yaml.safe_dump(legacy, allow_unicode=True), encoding="utf-8")
+    migrated = ModAvdGame()
+    config_manager.register_root(migrated, path)
+    try:
+        await migrated.activate()
+        assert migrated.devices[first].info.start_mode == "auto"
+        assert migrated.devices[second].info.start_mode == "auto"
+        migrated.devices[first].info.start_mode = "headless"
+        await migrated.devices[first].commit()
+        await config_manager.flush()
+    finally:
+        config_manager.unregister_root(migrated)
+    restored = ModAvdGame()
+    config_manager.register_root(restored, path)
+    try:
+        await restored.activate()
+        assert restored.devices[first].info.start_mode == "headless"
+        assert restored.devices[second].info.start_mode == "auto"
+        assert restored.devices[first].info.index == "0"
+    finally:
+        await config_manager.flush()
+        config_manager.unregister_root(restored)

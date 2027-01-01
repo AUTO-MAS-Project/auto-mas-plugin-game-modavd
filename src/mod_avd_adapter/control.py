@@ -198,11 +198,15 @@ class Control(ManagedEmulatorControl[ModAvdGame, ModAvdDevice]):
         self.check_subscription(device_uid, ticket)
         async with self.operation_scope(self._operation):
             driver = await self.driver()
+            info = self.config.devices[device_uid].info
+            window = info.start_mode == "window" or (
+                info.start_mode == "auto"
+                and (ticket is TRIGGER_TICKET or not Config.setting.Function.IfSilence)
+            )
             await driver.open(
-                self.config.devices[device_uid].info.index,
+                info.index,
                 package or "",
-                window=ticket is TRIGGER_TICKET
-                or not Config.setting.Function.IfSilence,
+                window=window,
                 timeout=self.config.info.max_wait_time,
             )
             await self._refresh()

@@ -1,7 +1,7 @@
 """ModAvd 模拟器适配配置。"""
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, cast
+from typing import TYPE_CHECKING, Annotated, Literal, cast
 
 from auto_mas_core import (
     STANDARD_BLOCKED_DIRS,
@@ -49,6 +49,24 @@ if TYPE_CHECKING:
 
 
 class ModAvdDevice(ManagedEmulatorDevice):
+    class Info(ManagedEmulatorDevice.Info):
+        start_mode: Annotated[Literal["auto", "window", "headless"], ui(span=24)] = (
+            Field(default="auto", description="实例下次启动方式")
+        )
+
+    info: Info = Field(default_factory=Info)  # pyright: ignore[reportIncompatibleVariableOverride]
+
+    @virtual_field("ui.hints")
+    def _get_ui_hints(self):
+        hints = super()._get_ui_hints()
+        # 复用宿主已经生成的设备设置按钮的可用性；连接表单是通用 info 编辑器。
+        actions = hints.get("action", [])
+        for item in actions:
+            if item["field"] == "settings":
+                actions.append({**item, "field": "connection"})
+                break
+        return hints
+
     @ui_visibility("action.minimize")
     def _vis_minimize(self) -> UiVisibility:
         return UiVisibility.HIDE

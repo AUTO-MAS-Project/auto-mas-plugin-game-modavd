@@ -374,3 +374,131 @@ async def test_cli_start_without_launch_still_rejects_nonzero_ok(tmp_path):
 
     with pytest.raises(cli_module.CLIError):
         await ModAvdCli(tmp_path, runner=odd).start(0)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("mode", "silence", "manual", "running", "window"),
+    [
+        ("auto", False, False, False, True),
+        ("auto", True, False, False, False),
+        ("auto", True, True, False, True),
+        ("window", True, False, False, True),
+        ("headless", False, False, False, False),
+        ("headless", False, True, False, False),
+        ("window", False, True, True, False),
+        ("headless", False, False, True, False),
+    ],
+)
+async def test_device_start_mode_preserves_existing_contract(
+    tmp_path, monkeypatch, mode, silence, manual, running, window
+):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from uuid import uuid4
+
+    from app.core.game_manager import _GameManager
+    from auto_mas_core import Config, ConfigCollection
+    from auto_mas_core.adapters.game import TRIGGER_TICKET
+
+    from mod_avd_adapter import control as control_module
+    from mod_avd_adapter.config import ModAvdDevice, ModAvdGame
+    from mod_avd_adapter.control import Control
+
+    games = ConfigCollection[ModAvdGame].build([ModAvdGame])
+    await games.activate()
+    game_uid = games.add(ModAvdGame, payload={"info": {"path": str(tmp_path)}})
+    await games.commit()
+    game = games[game_uid]
+    payload = {"index": "0"}
+    if mode != "auto":
+        payload["start_mode"] = mode
+    uid = game.devices.add(ModAvdDevice, payload={"info": payload})
+    other = game.devices.add(ModAvdDevice, payload={"info": {"index": "1"}})
+    await game.devices.commit()
+    control = _GameManager.create_control(config=game, control_class=Control)
+    fake = FakeModAvd(running=running)
+    control._driver = _driver(tmp_path, fake)
+    monkeypatch.setattr(control, "_refresh", AsyncMock())
+    monkeypatch.setattr(Config, "GameConfig", games)
+    monkeypatch.setattr(
+        control_module,
+        "Config",
+        SimpleNamespace(
+            setting=SimpleNamespace(Function=SimpleNamespace(IfSilence=silence))
+        ),
+    )
+    manager = _GameManager()
+    if manual:
+        await control.open(uid, PKG, ticket=TRIGGER_TICKET)
+    else:
+        _, ticket = await manager.subscribe(game_uid, subscriber_id=uuid4())
+        try:
+            handle = await control.subscribe_device(ticket, uid, "synthetic test")
+            await handle.open(PKG)
+        finally:
+            await manager.unsubscribe(ticket)
+    (start,) = fake.starts()
+    assert ("--window" in start) is window
+    assert (
+        "--headless" not in start
+    )  # standard CLI omission means cold headless, running adoption
+    assert start[start.index("--launch") + 1] == PKG
+    assert "stop" not in fake.names() and "window" not in fake.names()
+    assert game.devices[other].info.start_mode == "auto"
+
+
+@pytest.mark.asyncio
+async def test_device_start_mode_config_and_actual_ui_hints(tmp_path, monkeypatch):
+    from app.core.game_manager import _GameManager
+    from auto_mas_core import ConfigCollection, config_manager
+    from pydantic import ValidationError
+
+    from mod_avd_adapter.config import ModAvdDevice, ModAvdGame
+    from mod_avd_adapter.control import Control
+
+    games = ConfigCollection[ModAvdGame].build([ModAvdGame])
+    await games.activate()
+    game_uid = games.add(ModAvdGame, payload={"info": {"path": str(tmp_path)}})
+    await games.commit()
+    game = games[game_uid]
+    uid = game.devices.add(ModAvdDevice, payload={"info": {"index": "0"}})
+    await game.devices.commit()
+    device = game.devices[uid]
+    control = _GameManager.create_control(config=game, control_class=Control)
+    assert device.info.start_mode == "auto"
+
+    def hints():
+        ui = device.model_dump(mode="json", context={"audience": "api"})["ui"]["hints"]
+        return {item["field"]: item for item in ui["info"]}, {
+            item["field"]: item for item in ui["action"]
+        }
+
+    info, action = hints()
+    assert info["start_mode"]["component"] == "select"
+    assert [item["value"] for item in info["start_mode"]["options"]] == [
+        "auto",
+        "window",
+        "headless",
+    ]
+    assert info["start_mode"]["editable"] is True
+    assert info["adb_address"]["editable"] is False
+    assert (
+        action["connection"]["component"] == "button"
+        and action["connection"]["editable"] is True
+    )
+    assert action["settings"]["editable"] is True
+    monkeypatch.setattr(control, "device_usage", lambda uid: "synthetic task")
+    _, action = hints()
+    assert (
+        action["connection"]["editable"] is False
+        and action["settings"]["editable"] is False
+    )
+    device.info.start_mode = "headless"
+    await device.commit()
+    saved = device.model_dump(mode="json", context={"audience": "persist"})
+    assert saved["info"]["start_mode"] == "headless"
+    assert ModAvdDevice.model_validate(saved).info.start_mode == "headless"
+    with pytest.raises(ValidationError):
+        ModAvdDevice.Info.model_validate({"start_mode": "wrong"})
+    await config_manager.flush()

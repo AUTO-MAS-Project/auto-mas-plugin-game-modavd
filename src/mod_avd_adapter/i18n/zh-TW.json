@@ -1,4 +1,10 @@
 {
+  "plugins.mod_avd_adapter.device.config.action.connection.label": "啟動設定",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.label": "啟動方式",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.tip": "只影響實例下次冷啟動；已運行的實例維持原模式。跟隨全域時託管遵循全域靜默設定，手動啟動保留視窗。",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.options.auto": "跟隨全域（預設）",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.options.window": "視窗啟動",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.options.headless": "背景啟動（無頭）",
   "plugins.mod_avd_adapter.display_name": "ModAVD 模擬器適配",
   "plugins.mod_avd_adapter.game.config.info.path.label": "ModAVD 安裝目錄",
   "plugins.mod_avd_adapter.game.config.info.force_kill_on_close.warning": "可能導致模擬器資料丟失",

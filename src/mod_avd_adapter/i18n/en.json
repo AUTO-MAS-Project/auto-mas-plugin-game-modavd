@@ -1,4 +1,10 @@
 {
+  "plugins.mod_avd_adapter.device.config.action.connection.label": "Startup settings",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.label": "Startup mode",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.tip": "Applies only to the next cold start. An already running instance keeps its current mode. Follow global preserves global silent mode for scheduled runs and windowed manual startup.",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.options.auto": "Follow global (default)",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.options.window": "Windowed startup",
+  "plugins.mod_avd_adapter.device.config.info.start_mode.options.headless": "Background startup (headless)",
   "plugins.mod_avd_adapter.display_name": "ModAVD Emulator Adapter",
   "plugins.mod_avd_adapter.game.config.info.path.label": "ModAVD installation folder",
   "plugins.mod_avd_adapter.game.config.info.force_kill_on_close.warning": "May cause emulator data loss",
